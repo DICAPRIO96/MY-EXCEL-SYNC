@@ -3,41 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Excel to Google Sheets Sync</title>
+    <title>Excel to Google Sync - Auto Mode</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col items-center py-12 px-4">
+<body class="bg-slate-50 min-h-screen flex flex-col items-center py-12 px-4">
 
-    <div class="max-w-3xl w-full bg-white shadow-xl rounded-2xl p-8 border border-gray-100">
+    <div class="max-w-2xl w-full bg-white shadow-2xl rounded-3xl p-8 border border-slate-100">
         <div class="text-center mb-8">
-            <h1 class="text-2xl font-bold text-gray-800">Sincronizzatore Multi-Foglio</h1>
-            <p class="text-gray-500 text-sm">ID: 1IerQurzQv9hOp21FQI0oYCmy1mqL5uHE4P12RZzgGXo</p>
+            <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight">Sync Automatico</h1>
+            <p class="text-slate-500 mt-2">L'app userà il nome della scheda del tuo file Excel</p>
         </div>
 
-        <div class="space-y-6">
+        <div class="space-y-8">
             <div class="flex justify-center">
-                <button id="signin-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold transition flex items-center gap-2">
-                    Accedi con Google
+                <button id="signin-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg flex items-center gap-3">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-2.21 5.39-7.84 5.39-4.84 0-8.79-4.01-8.79-8.97s3.95-8.97 8.79-8.97c2.75 0 4.59 1.17 5.65 2.18l2.58-2.48c-1.66-1.55-3.82-2.48-8.23-2.48-5.96 0-10.8 4.84-10.8 10.8s4.84 10.8 10.8 10.8c6.22 0 10.34-4.38 10.34-10.51 0-.7-.08-1.22-.18-1.74h-10.16z"/></svg>
+                    Connetti Google Sheets
                 </button>
-                <div id="user-info" class="hidden text-green-600 font-medium flex items-center gap-2">
-                    ✓ Autenticato
-                    <button id="signout-btn" class="text-xs text-gray-400 underline ml-2">Esci</button>
+                <div id="user-info" class="hidden items-center p-3 bg-green-50 rounded-2xl border border-green-100">
+                    <span class="text-green-700 font-semibold flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Google Connesso
+                    </span>
+                    <button id="signout-btn" class="text-xs text-slate-400 underline ml-4 hover:text-red-500">Scollega</button>
                 </div>
             </div>
 
-            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                <label class="block text-sm font-bold text-blue-800 mb-1">Nome della scheda (Tab) di destinazione:</label>
-                <input type="text" id="target-sheet" value="Foglio1" class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-            </div>
-
-            <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:bg-gray-50 transition">
-                <p id="drop-text" class="text-gray-600 font-medium">Trascina qui il nuovo file Excel o clicca</p>
+            <div id="drop-zone" class="relative group border-3 border-dashed border-slate-200 rounded-3xl p-12 text-center transition-all hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer">
+                <div id="drop-content" class="space-y-4">
+                    <div class="mx-auto w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center group-hover:bg-indigo-100 transition-colors">
+                        <svg class="w-8 h-8 text-slate-400 group-hover:text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-lg font-bold text-slate-700">Trascina l'Excel qui</p>
+                        <p class="text-sm text-slate-400">Rileverò il nome del foglio in automatico</p>
+                    </div>
+                </div>
             </div>
             <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls">
 
-            <button id="sync-btn" disabled class="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-bold py-4 rounded-xl shadow-lg transition-all">
-                SINCRONIZZA ORA
+            <div id="file-info" class="hidden animate-fade-in bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-slate-500 italic">Scheda rilevata:</span>
+                    <span id="detected-sheet" class="font-black text-indigo-600 bg-white px-3 py-1 rounded-lg border border-indigo-100 shadow-sm">---</span>
+                </div>
+            </div>
+
+            <button id="sync-btn" disabled class="w-full bg-slate-800 text-white font-black py-5 rounded-2xl shadow-xl transition-all hover:bg-slate-900 hover:-translate-y-1 disabled:opacity-20 disabled:translate-y-0 disabled:cursor-not-allowed uppercase tracking-widest">
+                Avvia Sincronizzazione
             </button>
         </div>
     </div>
@@ -46,13 +60,11 @@
         const CLIENT_ID = '343370483531-u6ddqe4jkh2lk926ve1rg839bh4m31t2.apps.googleusercontent.com';
         const API_KEY = 'AIzaSyDiFUtdsu3D4Sph734y9bd99SdFsM4oLnQ';
         const SPREADSHEET_ID = '1IerQurzQv9hOp21FQI0oYCmy1mqL5uHE4P12RZzgGXo';
-        const DISCOVERY_DOC = 'https://sheets.googleapis.com/$discovery/rest?version=v4';
         const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
 
-        let tokenClient;
-        let excelData = null;
+        let tokenClient, excelData = null, targetSheetName = "";
 
-        function gapiLoaded() { gapi.load('client', async () => await gapi.client.init({apiKey: API_KEY, discoveryDocs: [DISCOVERY_DOC]})); }
+        function gapiLoaded() { gapi.load('client', async () => await gapi.client.init({apiKey: API_KEY, discoveryDocs: ['https://sheets.googleapis.com/$discovery/rest?version=v4']})); }
         function gisLoaded() { tokenClient = google.accounts.oauth2.initTokenClient({client_id: CLIENT_ID, scope: SCOPES, callback: (tr) => { if (tr.access_token) { document.getElementById('signin-btn').classList.add('hidden'); document.getElementById('user-info').classList.remove('hidden'); checkReady(); }}}); }
 
         const fileInput = document.getElementById('file-input');
@@ -63,39 +75,40 @@
             const reader = new FileReader();
             reader.onload = (ev) => {
                 const workbook = XLSX.read(new Uint8Array(ev.target.result), {type: 'array'});
-                excelData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
-                document.getElementById('drop-text').textContent = "File pronto: " + e.target.files[0].name;
-                dropZone.classList.add('bg-green-50', 'border-green-300');
+                // LEGGE IL NOME DELLA PRIMA SCHEDA DEL FILE EXCEL
+                targetSheetName = workbook.SheetNames[0];
+                excelData = XLSX.utils.sheet_to_json(workbook.Sheets[targetSheetName], {header: 1});
+                
+                document.getElementById('detected-sheet').textContent = targetSheetName;
+                document.getElementById('file-info').classList.remove('hidden');
+                document.getElementById('drop-content').innerHTML = `<p class="text-indigo-600 font-bold">File caricato: ${e.target.files[0].name}</p>`;
                 checkReady();
             };
             reader.readAsArrayBuffer(e.target.files[0]);
         };
 
         function checkReady() { if (excelData && gapi.client.getToken()) document.getElementById('sync-btn').disabled = false; }
-
         document.getElementById('signin-btn').onclick = () => tokenClient.requestAccessToken({prompt: 'consent'});
-        document.getElementById('signout-btn').onclick = () => { gapi.client.setToken(''); location.reload(); };
-
+        
         document.getElementById('sync-btn').onclick = async () => {
             const btn = document.getElementById('sync-btn');
-            const sheetName = document.getElementById('target-sheet').value || 'Foglio1';
-            const range = `'${sheetName}'!A1`; // CORREZIONE: Gli apici singoli gestiscono gli spazi
-            
-            btn.textContent = "Sincronizzazione in corso...";
+            btn.textContent = "Sto scrivendo su Google...";
             btn.disabled = true;
 
             try {
+                // USA IL NOME RILEVATO DALL'EXCEL (con gli apici per gli spazi)
+                const range = `'${targetSheetName}'!A1`;
                 await gapi.client.sheets.spreadsheets.values.update({
                     spreadsheetId: SPREADSHEET_ID,
                     range: range,
                     valueInputOption: 'USER_ENTERED',
                     resource: { values: excelData }
                 });
-                alert("✓ Successo! Dati inviati a: " + sheetName);
+                alert("✓ PERFETTO! Ho aggiornato la scheda: " + targetSheetName);
             } catch (err) {
-                alert("Errore: " + (err.result?.error?.message || "Controlla il nome del foglio"));
+                alert("ERRORE: La scheda '" + targetSheetName + "' non esiste nel file Google!");
             } finally {
-                btn.textContent = "SINCRONIZZA ORA";
+                btn.textContent = "Avvia Sincronizzazione";
                 btn.disabled = false;
             }
         };
