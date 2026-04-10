@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel to Google Sheets Sync</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col items-center py-12 px-4">
+
+    <div class="max-w-3xl w-full bg-white shadow-xl rounded-2xl p-8 border border-gray-100">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Sincronizzatore Excel</h1>
+            <p class="text-gray-500">Invia i tuoi dati al foglio Google 1IerQurz...</p>
+        </div>
+
+        <div class="space-y-6">
+            <div class="flex justify-center">
+                <button id="signin-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold transition flex items-center gap-2">
+                    Accedi con Google
+                </button>
+                <div id="user-info" class="hidden text-green-600 font-medium flex items-center gap-2">
+                    ✓ Autenticato
+                    <button id="signout-btn" class="text-xs text-gray-400 underline ml-2">Esci</button>
+                </div>
+            </div>
+
+            <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:bg-gray-50 transition">
+                <p class="text-gray-600">Trascina qui il file Excel o clicca per selezionarlo</p>
+                <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls">
+            </div>
+
+            <div id="file-info" class="hidden bg-blue-50 p-4 rounded-lg text-sm text-blue-700">
+                File caricato: <span id="file-name" class="font-bold"></span> 
+                (<span id="row-count"></span> righe trovate)
+            </div>
+
+            <button id="sync-btn" disabled class="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-bold py-4 rounded-xl shadow-lg transition-all">
+                SINCRONIZZA ORA
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // LE TUE CREDENZIALI
+        const CLIENT_ID = '343370483531-u6ddqe4jkh2lk926ve1rg839bh4m31t2.apps.googleusercontent.com';
+        const API_KEY = 'AIzaSyDiFUtdsu3D4Sph734y9bd99SdFsM4oLnQ';
+        const SPREADSHEET_ID = '1IerQurzQv9hOp21FQI0oYCmy1mqL5uHE4P12RZzgGXo';
+        const DISCOVERY_DOC = 'https://sheets.googleapis.com/$discovery/rest?version=v4';
+        const SCOPES = 'https://www.googleapis.com/auth/spreadsheets';
+
+        let tokenClient;
+        let excelData = null;
+
+        // Inizializzazione API
+        function gapiLoaded() { gapi.load('client', async () => await gapi.client.init({apiKey: API_KEY, discoveryDocs: [DISCOVERY_DOC]})); }
+        function gisLoaded() { tokenClient = google.accounts.oauth2.initTokenClient({client_id: CLIENT_ID, scope: SCOPES, callback: (tokenResponse) => { if (tokenResponse.access_token) { document.getElementById('signin-btn').classList.add('hidden'); document.getElementById('user-info').classList.remove('hidden'); checkReady(); }}}); }
+
+        // Gestione File
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+                excelData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
+                document.getElementById('file-info').classList.remove('hidden');
+                document.getElementById('file-name').textContent = file.name;
+                document.getElementById('row-count').textContent = excelData.length;
+                checkReady();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function checkReady() {
+            if (excelData && gapi.client.getToken()) document.getElementById('sync-btn').disabled = false;
+        }
+
+        // Azioni Buttons
+        document.getElementById('signin-btn').onclick = () => tokenClient.requestAccessToken({prompt: 'consent'});
+        document.getElementById('signout-btn').onclick = () => { gapi.client.setToken(''); location.reload(); };
+
+        document.getElementById('sync-btn').onclick = async () => {
+            const btn = document.getElementById('sync-btn');
+            btn.textContent = "Sincronizzazione in corso...";
+            btn.disabled = true;
+
+            try {
+                await gapi.client.sheets.spreadsheets.values.update({
+                    spreadsheetId: SPREADSHEET_ID,
+                    range: 'Foglio1!A1',
+                    valueInputOption: 'USER_ENTERED',
+                    resource: { values: excelData }
+                });
+                alert("✓ Dati sincronizzati con successo!");
+            } catch (err) {
+                console.error(err);
+                alert("Errore: " + err.result.error.message);
+            } finally {
+                btn.textContent = "SINCRONIZZA ORA";
+                btn.disabled = false;
+            }
+        };
+    </script>
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+</body>
+</html>
