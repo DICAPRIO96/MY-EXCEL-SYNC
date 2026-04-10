@@ -11,8 +11,8 @@
 
     <div class="max-w-3xl w-full bg-white shadow-xl rounded-2xl p-8 border border-gray-100">
         <div class="text-center mb-8">
-            <h1 class="text-2xl font-bold text-gray-800">Sincronizzatore Excel</h1>
-            <p class="text-gray-500">Invia i tuoi dati al foglio Google 1IerQurz...</p>
+            <h1 class="text-2xl font-bold text-gray-800">Sincronizzatore Multi-Foglio</h1>
+            <p class="text-gray-500 text-sm">ID: 1IerQurzQv9hOp21FQI0oYCmy1mqL5uHE4P12RZzgGXo</p>
         </div>
 
         <div class="space-y-6">
@@ -26,15 +26,16 @@
                 </div>
             </div>
 
-            <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:bg-gray-50 transition">
-                <p class="text-gray-600">Trascina qui il file Excel o clicca per selezionarlo</p>
-                <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls">
+            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <label class="block text-sm font-bold text-blue-800 mb-1">Nome della scheda (Tab) di destinazione:</label>
+                <input type="text" id="target-sheet" value="Foglio1" placeholder="es. Foglio2 o Vendite" class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <p class="text-[10px] text-blue-600 mt-1 italic">* Assicurati che il nome esista nel tuo Foglio Google</p>
             </div>
 
-            <div id="file-info" class="hidden bg-blue-50 p-4 rounded-lg text-sm text-blue-700">
-                File caricato: <span id="file-name" class="font-bold"></span> 
-                (<span id="row-count"></span> righe trovate)
+            <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:bg-gray-50 transition">
+                <p class="text-gray-600 font-medium">Trascina qui il nuovo file Excel</p>
             </div>
+            <input type="file" id="file-input" class="hidden" accept=".xlsx, .xls">
 
             <button id="sync-btn" disabled class="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white font-bold py-4 rounded-xl shadow-lg transition-all">
                 SINCRONIZZA ORA
@@ -43,7 +44,6 @@
     </div>
 
     <script>
-        // LE TUE CREDENZIALI
         const CLIENT_ID = '343370483531-u6ddqe4jkh2lk926ve1rg839bh4m31t2.apps.googleusercontent.com';
         const API_KEY = 'AIzaSyDiFUtdsu3D4Sph734y9bd99SdFsM4oLnQ';
         const SPREADSHEET_ID = '1IerQurzQv9hOp21FQI0oYCmy1mqL5uHE4P12RZzgGXo';
@@ -53,54 +53,46 @@
         let tokenClient;
         let excelData = null;
 
-        // Inizializzazione API
         function gapiLoaded() { gapi.load('client', async () => await gapi.client.init({apiKey: API_KEY, discoveryDocs: [DISCOVERY_DOC]})); }
-        function gisLoaded() { tokenClient = google.accounts.oauth2.initTokenClient({client_id: CLIENT_ID, scope: SCOPES, callback: (tokenResponse) => { if (tokenResponse.access_token) { document.getElementById('signin-btn').classList.add('hidden'); document.getElementById('user-info').classList.remove('hidden'); checkReady(); }}}); }
+        function gisLoaded() { tokenClient = google.accounts.oauth2.initTokenClient({client_id: CLIENT_ID, scope: SCOPES, callback: (tr) => { if (tr.access_token) { document.getElementById('signin-btn').classList.add('hidden'); document.getElementById('user-info').classList.remove('hidden'); checkReady(); }}}); }
 
-        // Gestione File
         const fileInput = document.getElementById('file-input');
         const dropZone = document.getElementById('drop-zone');
 
         dropZone.onclick = () => fileInput.click();
-        fileInput.onchange = (e) => handleFile(e.target.files[0]);
-
-        function handleFile(file) {
+        fileInput.onchange = (e) => {
             const reader = new FileReader();
-            reader.onload = (e) => {
-                const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+            reader.onload = (ev) => {
+                const workbook = XLSX.read(new Uint8Array(ev.target.result), {type: 'array'});
                 excelData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
-                document.getElementById('file-info').classList.remove('hidden');
-                document.getElementById('file-name').textContent = file.name;
-                document.getElementById('row-count').textContent = excelData.length;
+                dropZone.textContent = "File pronto: " + e.target.files[0].name;
+                dropZone.classList.add('bg-green-50', 'border-green-300');
                 checkReady();
             };
-            reader.readAsArrayBuffer(file);
-        }
+            reader.readAsArrayBuffer(e.target.files[0]);
+        };
 
-        function checkReady() {
-            if (excelData && gapi.client.getToken()) document.getElementById('sync-btn').disabled = false;
-        }
+        function checkReady() { if (excelData && gapi.client.getToken()) document.getElementById('sync-btn').disabled = false; }
 
-        // Azioni Buttons
         document.getElementById('signin-btn').onclick = () => tokenClient.requestAccessToken({prompt: 'consent'});
         document.getElementById('signout-btn').onclick = () => { gapi.client.setToken(''); location.reload(); };
 
         document.getElementById('sync-btn').onclick = async () => {
             const btn = document.getElementById('sync-btn');
+            const sheetName = document.getElementById('target-sheet').value || 'Foglio1';
             btn.textContent = "Sincronizzazione in corso...";
             btn.disabled = true;
 
             try {
                 await gapi.client.sheets.spreadsheets.values.update({
                     spreadsheetId: SPREADSHEET_ID,
-                    range: 'Foglio1!A1',
+                    range: sheetName + '!A1',
                     valueInputOption: 'USER_ENTERED',
                     resource: { values: excelData }
                 });
-                alert("✓ Dati sincronizzati con successo!");
+                alert("✓ Dati inviati correttamente alla scheda: " + sheetName);
             } catch (err) {
-                console.error(err);
-                alert("Errore: " + err.result.error.message);
+                alert("Errore: " + (err.result?.error?.message || "Assicurati che il nome della scheda esista!"));
             } finally {
                 btn.textContent = "SINCRONIZZA ORA";
                 btn.disabled = false;
